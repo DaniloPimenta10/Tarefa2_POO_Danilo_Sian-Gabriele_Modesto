@@ -1,4 +1,7 @@
+package aplicacao;
+
 import java.util.Scanner;
+import model.Sistema;
 
 public class Main {
     public static void main(String[] args) {
@@ -8,7 +11,7 @@ public class Main {
         int op = Entrada.menu(input);
 
         while (op != 0) {
-            switch(op) {
+            switch (op) {
                 case 1:
                     Entrada.menu_cadastro(s, input);
                     break;

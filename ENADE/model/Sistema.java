@@ -1,26 +1,30 @@
+package model;
+
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Sistema {
-    private ArrayList<Area> areas;
-    private ArrayList<Curso> cursos;
-    private ArrayList<Aluno> alunos;
-
-    public ArrayList<Area> getAreas() {
-        return areas;
-    }
-
-    public ArrayList<Curso> getCursos() {
-        return cursos;
-    }
-
-    public ArrayList<Aluno> getAlunos() {
-        return alunos;
-    }
+    private List<Area> areas;
+    private List<Curso> cursos;
+    private List<Aluno> alunos;
 
     public Sistema() {
         this.areas = new ArrayList<>();
         this.cursos = new ArrayList<>();
         this.alunos = new ArrayList<>();
+    }
+
+    public List<Area> getAreas() {
+        return areas;
+    }
+
+    public List<Curso> getCursos() {
+        return cursos;
+    }
+
+    public List<Aluno> getAlunos() {
+        return alunos;
     }
 
     public void cadastrarArea(Area area) {
@@ -37,35 +41,36 @@ public class Sistema {
         curso.adicionarAluno(aluno);
     }
 
-    public void listarResultados(int conceito) {
-        ArrayList<Curso> resultado = new ArrayList<>();
-
-        for (Curso c: cursos) {
-            if (c.calcularConceito() == conceito) {
-                resultado.add(c);
+    public List<Curso> cursosPorConceito(int conceito) {
+            List<Curso> resultado = new ArrayList<>();
+            for (Curso c : cursos) {
+                if (c.calcularConceito() == conceito) {
+                    resultado.add(c);
+                }
             }
-        }
-
-        Entrada.imprimirResultadosConceito(this, conceito, resultado);
+            Collections.sort(resultado); // Usa Comparable de Curso
+            return resultado;
     }
 
-    public void listarResultados(String nomeArea) {
-        Area a = buscarAreaNome(nomeArea);
-        ArrayList<Curso> resultado = new ArrayList<>();
-        if (a != null) {
-            resultado = a.getCursos();
-        }
-        Entrada.imprimirResultadosArea(a, nomeArea, resultado);
+    public List<Curso> cursosPorArea(String nomeArea) {
+            Area a = buscarAreaNome(nomeArea);
+            List<Curso> resultado = new ArrayList<>();
+            if (a != null) {
+                resultado.addAll(a.getCursos());
+                Collections.sort(resultado, new ComparadorCursoDesempenho()); // Usa o Comparator
+            }
+            return resultado;
     }
 
-    public void listarAlunosIrregulares() {
-        ArrayList<Aluno> resultado = new ArrayList<>();
-        for (Aluno a : alunos) {
-            if (!a.regular()) {
-                resultado.add(a);
+    public List<Aluno> alunosIrregulares() {
+            List<Aluno> resultado = new ArrayList<>();
+            for (Aluno a : alunos) {
+                if (!a.regular()) {
+                    resultado.add(a);
+                }
             }
-        }
-        Entrada.imprimirIrregulares(this, resultado);
+            Collections.sort(resultado);  
+            return resultado;
     }
 
     public Area areaDoCurso(Curso c) {
@@ -77,7 +82,7 @@ public class Sistema {
         return null;
     }
 
-    public Area buscarAreaNome(String nome){
+    public Area buscarAreaNome(String nome) {
         for (Area a : areas) {
             if (a.getNome().equalsIgnoreCase(nome)) {
                 return a;
@@ -121,9 +126,4 @@ public class Sistema {
         }
         return null;
     }
-
-
-
-
-
 }

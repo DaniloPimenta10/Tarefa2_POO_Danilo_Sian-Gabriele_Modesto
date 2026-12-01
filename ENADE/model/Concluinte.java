@@ -1,4 +1,6 @@
-public class Concluinte extends Aluno{
+package model;
+
+public class Concluinte extends Aluno {
     private double notaFormacaoGeral;
     private double notaComponenteEspecifico;
     private boolean presente;
@@ -29,10 +31,10 @@ public class Concluinte extends Aluno{
     }
 
     public double notaFinal() {
-        return (3 * notaFormacaoGeral + 7 * notaComponenteEspecifico)/10.0;
+        return (3 * notaFormacaoGeral + 7 * notaComponenteEspecifico) / 10.0;
     }
 
-    public String toString () {
+    public String toString() {
         return super.toString() + " - CONCLUINTE";
     }
 
@@ -40,5 +42,7 @@ public class Concluinte extends Aluno{
         return super.regular() && presente;
     }
 
-
+    public String getTipo() {
+        return "CONCLUINTE";
+    }
 }

@@ -1,8 +1,16 @@
+package aplicacao;
+
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
+import model.Aluno;
+import model.Area;
+import model.Concluinte;
+import model.Curso;
+import model.Ingressante;
+import model.Sistema;
 
 /**
  * Classe com as rotinas de entrada e saída do projeto
@@ -162,7 +170,7 @@ public class Entrada {
             return;
         }
 
-        s.cadastrarCurso(new Curso(nome, codigo), area);
+        s.cadastrarCurso(new Curso(codigo, nome), area);
         System.out.println("Curso cadastrado com sucesso!\n");
     }
 
@@ -266,53 +274,57 @@ public class Entrada {
     }
 
     public static void relConceito(Sistema s, Scanner input) {
-        int conceito = Entrada.lerInteiro("Digite o conceito desejado (1 a 5): \n", input);
-        s.listarResultados(conceito);
+            int conceito = Entrada.lerInteiro("Digite o conceito desejado (1 a 5): \n", input);
+            List<Curso> cursos = s.cursosPorConceito(conceito);
+            Entrada.imprimirResultadosConceito(s, conceito, cursos);
     }
 
     public static void relArea(Sistema s, Scanner input) {
-        Entrada.exibirAreas(s);
-        String nomeArea = Entrada.lerLinha("Digite o nome da área: \n", input);
-        s.listarResultados(nomeArea);
+            Entrada.exibirAreas(s);
+            String nomeArea = Entrada.lerLinha("Digite o nome da área: \n", input);
+            Area area = s.buscarAreaNome(nomeArea);
+            List<Curso> cursos = s.cursosPorArea(nomeArea);
+            Entrada.imprimirResultadosArea(area, nomeArea, cursos);
     }
 
     public static void relIrregulares(Sistema s) {
-        s.listarAlunosIrregulares();
+            List<Aluno> alunos = s.alunosIrregulares();
+            Entrada.imprimirIrregulares(s, alunos);
     }
 
-    public static void imprimirResultadosConceito(Sistema s, int conceito, ArrayList<Curso> cursos) {
-        System.out.println("Cursos com conceito " + conceito + ": ");
+    public static void imprimirResultadosConceito(Sistema s, int conceito, List<Curso> cursos) {
+            System.out.println("Cursos com conceito " + conceito + ": ");
 
-        if (cursos.isEmpty()) {
-            System.out.println("Nenhum curso com conceito " + conceito + " encontrado. \n");
-            return;
-        }
+            if (cursos.isEmpty()) {
+                System.out.println("Nenhum curso com conceito " + conceito + " encontrado. \n");
+                return;
+            }
 
-        for (Curso c : cursos) {
-            Area area = s.areaDoCurso(c);
-            System.out.println(Entrada.descreverCurso(c) + " - Área: " + Entrada.descreverArea(area));
-        }
+            for (Curso c : cursos) {
+                Area area = s.areaDoCurso(c);
+                System.out.println(Entrada.descreverCurso(c) + " - Área: " + Entrada.descreverArea(area));
+            }
     }
 
-    public static void imprimirResultadosArea(Area area, String nomeArea, ArrayList<Curso> cursos) {
-        if (area == null || cursos.isEmpty()) {
-            System.out.println("Nenhum curso na área " + nomeArea + "foi encontrado.");
-            return;
-        }
-        System.out.println("Conceitos dos cursos da área " + Entrada.descreverArea(area) + ": \n");
-        for (Curso c : cursos) {
-            System.out.println(Entrada.descreverCurso(c) + ": " + c.calcularConceito() + "\n");
-        }
+    public static void imprimirResultadosArea(Area area, String nomeArea, List<Curso> cursos) {
+            if (area == null || cursos.isEmpty()) {
+                System.out.println("Nenhum curso na área " + nomeArea + " foi encontrado.");
+                return;
+            }
+            System.out.println("Conceitos dos cursos da área " + Entrada.descreverArea(area) + ": \n");
+            for (Curso c : cursos) {
+                System.out.printf(Locale.US, "%s - Média: %.2f - Conceito: %d%n%n",
+                        Entrada.descreverCurso(c), c.calcularMedia(), c.calcularConceito());
+            }
     }
 
-    public static void imprimirIrregulares(Sistema s, ArrayList<Aluno> alunos) {
-        System.out.println("Alunos irregulares com o ENADE: \n");
-        for (Aluno a : alunos) {
-            Curso curso = s.cursoAluno(a);
-            System.out.println(a + " - CURSO: " + Entrada.descreverCurso(curso));
-        }
+    public static void imprimirIrregulares(Sistema s, List<Aluno> alunos) {
+            System.out.println("Alunos irregulares com o ENADE: \n");
+            for (Aluno a : alunos) {
+                Curso curso = s.cursoAluno(a);
+                System.out.println(a + " - CURSO: " + Entrada.descreverCurso(curso));
+            }
     }
-
 
     private static String descreverArea(Area a) {
         return a.getNome() + " (" + a.getCodigo() + ")";

@@ -1,9 +1,12 @@
+package model;
+
 import java.util.ArrayList;
+import java.util.List;
 
 public class Area {
     private String nome;
     private String codigo;
-    private ArrayList<Curso> cursos;
+    private List<Curso> cursos;
 
     public Area(String nome, String codigo) {
         this.nome = nome;
@@ -15,7 +18,7 @@ public class Area {
         return nome;
     }
 
-    public ArrayList<Curso> getCursos() {
+    public List<Curso> getCursos() {
         return cursos;
     }
 
@@ -30,5 +33,4 @@ public class Area {
     public void adicionarCurso(Curso c) {
         this.cursos.add(c);
     }
-
 }
