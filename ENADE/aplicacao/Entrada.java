@@ -1,5 +1,6 @@
 package aplicacao;
 
+import dao.SistemaDAO;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.util.List;
@@ -154,6 +155,7 @@ public class Entrada {
         String codigo = Entrada.lerLinha("Digite o código da área: \n", input);
 
         s.cadastrarArea(new Area(nome, codigo));
+        SistemaDAO.salvar(s);
         System.out.println("Área cadastrada com sucesso!\n ");
     }
 
@@ -171,6 +173,7 @@ public class Entrada {
         }
 
         s.cadastrarCurso(new Curso(codigo, nome), area);
+        SistemaDAO.salvar(s);
         System.out.println("Curso cadastrado com sucesso!\n");
     }
 
@@ -186,6 +189,7 @@ public class Entrada {
         }
 
         s.cadastrarAluno(new Ingressante(nome, matricula, semestre), curso);
+        SistemaDAO.salvar(s);
         System.out.println("Aluno ingressante cadastrado com sucesso!\n");
     }
 
@@ -200,6 +204,7 @@ public class Entrada {
         }
 
         s.cadastrarAluno(new Concluinte(nome, matricula), curso);
+        SistemaDAO.salvar(s);
         System.out.println("Aluno concluinte cadastrado com sucesso!\n");
     }
 
@@ -219,6 +224,7 @@ public class Entrada {
         }
 
         aluno.cadastrarResposta();
+        SistemaDAO.salvar(s);
         System.out.println("Resposta cadastrada com sucesso!");
     }
 
@@ -240,6 +246,7 @@ public class Entrada {
         Aluno aluno = s.buscarAluno(matricula);
         if (aluno instanceof Concluinte) {
             ((Concluinte) aluno).cadastrarProva(n1, n2);
+            SistemaDAO.salvar(s);
             System.out.println("Prova cadastrada com sucesso!\n");
         } else {
             System.out.println("Concluinte não encontrado.\n");
@@ -274,56 +281,56 @@ public class Entrada {
     }
 
     public static void relConceito(Sistema s, Scanner input) {
-            int conceito = Entrada.lerInteiro("Digite o conceito desejado (1 a 5): \n", input);
-            List<Curso> cursos = s.cursosPorConceito(conceito);
-            Entrada.imprimirResultadosConceito(s, conceito, cursos);
+        int conceito = Entrada.lerInteiro("Digite o conceito desejado (1 a 5): \n", input);
+        List<Curso> cursos = s.cursosPorConceito(conceito);
+        Entrada.imprimirResultadosConceito(s, conceito, cursos);
     }
 
     public static void relArea(Sistema s, Scanner input) {
-            Entrada.exibirAreas(s);
-            String nomeArea = Entrada.lerLinha("Digite o nome da área: \n", input);
-            Area area = s.buscarAreaNome(nomeArea);
-            List<Curso> cursos = s.cursosPorArea(nomeArea);
-            Entrada.imprimirResultadosArea(area, nomeArea, cursos);
+        Entrada.exibirAreas(s);
+        String nomeArea = Entrada.lerLinha("Digite o nome da área: \n", input);
+        Area area = s.buscarAreaNome(nomeArea);
+        List<Curso> cursos = s.cursosPorArea(nomeArea);
+        Entrada.imprimirResultadosArea(area, nomeArea, cursos);
     }
 
     public static void relIrregulares(Sistema s) {
-            List<Aluno> alunos = s.alunosIrregulares();
-            Entrada.imprimirIrregulares(s, alunos);
+        List<Aluno> alunos = s.alunosIrregulares();
+        Entrada.imprimirIrregulares(s, alunos);
     }
 
     public static void imprimirResultadosConceito(Sistema s, int conceito, List<Curso> cursos) {
-            System.out.println("Cursos com conceito " + conceito + ": ");
+        System.out.println("Cursos com conceito " + conceito + ": ");
 
-            if (cursos.isEmpty()) {
-                System.out.println("Nenhum curso com conceito " + conceito + " encontrado. \n");
-                return;
-            }
+        if (cursos.isEmpty()) {
+            System.out.println("Nenhum curso com conceito " + conceito + " encontrado. \n");
+            return;
+        }
 
-            for (Curso c : cursos) {
-                Area area = s.areaDoCurso(c);
-                System.out.println(Entrada.descreverCurso(c) + " - Área: " + Entrada.descreverArea(area));
-            }
+        for (Curso c : cursos) {
+            Area area = s.areaDoCurso(c);
+            System.out.println(Entrada.descreverCurso(c) + " - Área: " + Entrada.descreverArea(area));
+        }
     }
 
     public static void imprimirResultadosArea(Area area, String nomeArea, List<Curso> cursos) {
-            if (area == null || cursos.isEmpty()) {
-                System.out.println("Nenhum curso na área " + nomeArea + " foi encontrado.");
-                return;
-            }
-            System.out.println("Conceitos dos cursos da área " + Entrada.descreverArea(area) + ": \n");
-            for (Curso c : cursos) {
-                System.out.printf(Locale.US, "%s - Média: %.2f - Conceito: %d%n%n",
-                        Entrada.descreverCurso(c), c.calcularMedia(), c.calcularConceito());
-            }
+        if (area == null || cursos.isEmpty()) {
+            System.out.println("Nenhum curso na área " + nomeArea + " foi encontrado.");
+            return;
+        }
+        System.out.println("Conceitos dos cursos da área " + Entrada.descreverArea(area) + ": \n");
+        for (Curso c : cursos) {
+            System.out.printf(Locale.US, "%s - Média: %.2f - Conceito: %d%n%n",
+                    Entrada.descreverCurso(c), c.calcularMedia(), c.calcularConceito());
+        }
     }
 
     public static void imprimirIrregulares(Sistema s, List<Aluno> alunos) {
-            System.out.println("Alunos irregulares com o ENADE: \n");
-            for (Aluno a : alunos) {
-                Curso curso = s.cursoAluno(a);
-                System.out.println(a + " - CURSO: " + Entrada.descreverCurso(curso));
-            }
+        System.out.println("Alunos irregulares com o ENADE: \n");
+        for (Aluno a : alunos) {
+            Curso curso = s.cursoAluno(a);
+            System.out.println(a + " - CURSO: " + Entrada.descreverCurso(curso));
+        }
     }
 
     private static String descreverArea(Area a) {
@@ -349,7 +356,4 @@ public class Entrada {
         String codigo = Entrada.lerLinha("Digite o código do curso do aluno: \n", input);
         return s.buscarCurso(codigo);
     }
-
-
-
 }

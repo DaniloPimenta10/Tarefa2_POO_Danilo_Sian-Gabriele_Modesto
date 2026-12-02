@@ -12,6 +12,14 @@ public class Concluinte extends Aluno {
         this.presente = false;
     }
 
+    public Concluinte(String n, String m, boolean questionarioRespondido, boolean presente, double n1, double n2) {
+            super(n, m);
+            this.questionarioRespondido = questionarioRespondido;
+            this.presente = presente;
+            this.notaFormacaoGeral = n1;
+            this.notaComponenteEspecifico = n2;
+    }
+
     public double getNotaFormacaoGeral() {
         return notaFormacaoGeral;
     }
