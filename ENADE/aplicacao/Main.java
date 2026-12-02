@@ -1,5 +1,6 @@
 package aplicacao;
 
+import dao.SistemaDAO;
 import java.util.Scanner;
 import model.Sistema;
 
@@ -7,6 +8,7 @@ public class Main {
     public static void main(String[] args) {
         Scanner input = Entrada.abrirEntrada();
         Sistema s = new Sistema();
+        SistemaDAO.carregar(s);
 
         int op = Entrada.menu(input);
 

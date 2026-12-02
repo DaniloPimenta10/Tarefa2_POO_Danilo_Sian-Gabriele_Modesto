@@ -33,6 +33,9 @@ public class Concluinte extends Aluno {
     }
 
     public void cadastrarProva(double n1, double n2) {
+        if (n1 < 0.0 || n1 > 10.0 || n2 < 0.0 || n2 > 10.0) {
+            throw new IllegalArgumentException("As notas devem estar no intervalo de 0 a 10.");
+        }
         this.notaFormacaoGeral = n1;
         this.notaComponenteEspecifico = n2;
         this.presente = true;
@@ -53,4 +56,5 @@ public class Concluinte extends Aluno {
     public String getTipo() {
         return "CONCLUINTE";
     }
+
 }

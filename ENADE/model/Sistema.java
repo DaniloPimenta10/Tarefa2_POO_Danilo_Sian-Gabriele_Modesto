@@ -27,29 +27,65 @@ public class Sistema {
         return alunos;
     }
 
-    public void cadastrarArea(Area area) {
+public void cadastrarArea(Area area) {
+        if (area.getNome() == null || area.getNome().trim().isEmpty() ||
+            area.getCodigo() == null || area.getCodigo().trim().isEmpty()) {
+            throw new IllegalArgumentException("Nome e código da área não podem ser vazios.");
+        }
+        if (buscarAreaCodigo(area.getCodigo()) != null) {
+            throw new IllegalArgumentException("Já existe uma área cadastrada com o código " + area.getCodigo() + ".");
+        }
+        if (buscarAreaNome(area.getNome()) != null) {
+            throw new IllegalArgumentException("Já existe uma área cadastrada com o nome " + area.getNome() + ".");
+        }
         this.areas.add(area);
     }
 
     public void cadastrarCurso(Curso curso, Area area) {
+        if (area == null) {
+            throw new IllegalArgumentException("Área não encontrada.");
+        }
+        if (curso.getNome() == null || curso.getNome().trim().isEmpty() ||
+            curso.getCodigo() == null || curso.getCodigo().trim().isEmpty()) {
+            throw new IllegalArgumentException("Nome e código do curso não podem ser vazios.");
+        }
+        if (buscarCurso(curso.getCodigo()) != null) {
+            throw new IllegalArgumentException("Já existe um curso cadastrado com o código " + curso.getCodigo() + ".");
+        }
         this.cursos.add(curso);
         area.adicionarCurso(curso);
     }
 
     public void cadastrarAluno(Aluno aluno, Curso curso) {
+        if (curso == null) {
+            throw new IllegalArgumentException("Curso não encontrado.");
+        }
+        if (aluno.getNome() == null || aluno.getNome().trim().isEmpty() ||
+            aluno.getMatricula() == null || aluno.getMatricula().trim().isEmpty()) {
+            throw new IllegalArgumentException("Nome e matrícula do aluno não podem ser vazios.");
+        }
+        if (buscarAluno(aluno.getMatricula()) != null) {
+            throw new IllegalArgumentException("Já existe um aluno cadastrado com a matrícula " + aluno.getMatricula() + ".");
+        }
+        if (aluno instanceof Ingressante && ((Ingressante) aluno).getSemInicio() <= 0) {
+            throw new IllegalArgumentException("O semestre de ingresso deve ser maior que zero.");
+        }
         this.alunos.add(aluno);
         curso.adicionarAluno(aluno);
     }
 
     public List<Curso> cursosPorConceito(int conceito) {
-            List<Curso> resultado = new ArrayList<>();
-            for (Curso c : cursos) {
-                if (c.calcularConceito() == conceito) {
-                    resultado.add(c);
-                }
+        if (conceito < 1 || conceito > 5) {
+            throw new IllegalArgumentException("Conceito inválido! Digite um valor entre 1 e 5.");
+        }
+        List<Curso> resultado = new ArrayList<>();
+        for (Curso c : cursos) {
+            if (c.calcularConceito() == conceito) {
+                resultado.add(c);
             }
-            Collections.sort(resultado); // Usa Comparable de Curso
-            return resultado;
+        }
+        Collections.sort(resultado);
+        return resultado;
     }
 
     public List<Curso> cursosPorArea(String nomeArea) {
