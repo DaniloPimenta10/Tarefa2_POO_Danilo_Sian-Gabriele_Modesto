@@ -1,0 +1,74 @@
+1
+1
+Computacao
+CMP
+1
+1
+Computacao Duplicada
+CMP
+0
+1
+2
+Ciencia da Computacao
+INF002
+CMP
+1
+2
+Sistemas de Informacao
+INF001
+CMP
+1
+3
+Bruno Costa
+2026002
+1
+INF002
+1
+3
+Ana Silva
+2026001
+2
+INF002
+1
+4
+Carlos Lima
+2026003
+INF002
+1
+4
+Daniela Souza
+2026004
+INF001
+1
+6
+2026003
+12.0
+8.0
+6
+2026003
+8.0
+9.0
+1
+6
+2026004
+9.0
+9.5
+1
+5
+2026001
+1
+5
+9999999
+5
+2026003
+2
+1
+9
+1
+5
+2
+2
+Computacao
+2
+3
+0
