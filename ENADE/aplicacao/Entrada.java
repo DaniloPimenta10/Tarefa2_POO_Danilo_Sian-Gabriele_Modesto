@@ -27,14 +27,14 @@ import model.Sistema;
 public class Entrada {
 
     public static Scanner abrirEntrada() {
-        for (String nome : new String[] { "entrada.txt", "input.txt" }) {
-            try {
-                return new Scanner(new FileInputStream(nome)).useLocale(Locale.US);
-            } catch (FileNotFoundException e) {
-                // tenta o próximo nome; se nenhum existir, usa o teclado
-            }
+        Scanner input = null;
+        try {
+            input = new Scanner(new FileInputStream("input.txt")).useLocale(Locale.US);
+        } catch (FileNotFoundException e) {
+            input = new Scanner(System.in).useLocale(Locale.US);
+        } finally {
+            return input;
         }
-        return new Scanner(System.in).useLocale(Locale.US);
     }
 
     public static void fecharEntrada(Scanner input) {
@@ -342,4 +342,4 @@ public class Entrada {
         String codigo = Entrada.lerLinha("Digite o código do curso do aluno: \n", input);
         return s.obterCurso(codigo);
     }
-}
+}
