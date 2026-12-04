@@ -1,10 +1,16 @@
 package aplicacao;
 
 import dao.SistemaDAO;
+import excecao.DadoInvalidoException;
+import excecao.EntradaInvalidaException;
+import excecao.FimDaEntradaException;
+import excecao.PersistenciaException;
+import excecao.SistemaException;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.util.List;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 import model.Aluno;
 import model.Area;
@@ -36,28 +42,37 @@ public class Entrada {
 
     public static String lerLinha(String msg, Scanner input) {
         System.out.print(msg);
-        return input.nextLine();
+        try {
+            return input.nextLine();
+        } catch (NoSuchElementException e) {
+            throw new FimDaEntradaException();
+        }
     }
 
     public static int lerInteiro(String msg, Scanner input) {
-        while (true) {
-            String linha = Entrada.lerLinha(msg, input);
-            try {
-                return Integer.parseInt(linha.trim());
-            } catch (NumberFormatException e) {
-                System.out.println("Entrada inválida! Digite um número inteiro.\n");
-            }
+        String linha = Entrada.lerLinha(msg, input);
+        try {
+            return Integer.parseInt(linha.trim());
+        } catch (NumberFormatException e) {
+            throw new EntradaInvalidaException("Entrada inválida! Digite um número inteiro.");
         }
     }
 
     private static double lerDouble(String msg, Scanner input) {
-        while (true) {
-            String linha = Entrada.lerLinha(msg, input);
-            try {
-                return Double.parseDouble(linha.trim());
-            } catch (NumberFormatException e) {
-                System.out.println("Entrada inválida! Digite um número decimal válido (ex: 7.5).\n");
-            }
+        String linha = Entrada.lerLinha(msg, input);
+        try {
+            return Double.parseDouble(linha.trim());
+        } catch (NumberFormatException e) {
+            throw new EntradaInvalidaException("Entrada inválida! Digite um número decimal válido (ex: 7.5).");
+        }
+    }
+
+    /** Grava os dados; se falhar, avisa mas não derruba o programa nem desfaz o cadastro em memória. */
+    private static void persistir(Sistema s, SistemaDAO dao) {
+        try {
+            dao.salvar(s);
+        } catch (PersistenciaException e) {
+            System.out.println("Aviso: " + e.getMessage() + " Os dados desta execução podem não ser mantidos.\n");
         }
     }
 
@@ -69,120 +84,113 @@ public class Entrada {
                 "0) Sair\n" +
                 "*********************\n\n";
 
-        int op = Entrada.lerInteiro(msg, input);
-
-        while (op < 0 || op > 2) {
-            System.out.println("Opção inválida. Tente novamente: ");
-            op = Entrada.lerInteiro(msg, input);
+        while (true) {
+            try {
+                int op = Entrada.lerInteiro(msg, input);
+                if (op >= 0 && op <= 2) {
+                    return op;
+                }
+                System.out.println("Opção inválida. Tente novamente.\n");
+            } catch (EntradaInvalidaException e) {
+                System.out.println("Erro: " + e.getMessage() + "\n");
+            }
         }
-
-        return op;
     }
 
-    public static void menu_cadastro(Sistema s, Scanner input) {
-            String msg = "*********************\n" +
-                    "1) Cadastrar Área\n" +
-                    "2) Cadastrar Curso\n" +
-                    "3) Cadastrar Aluno Ingressante\n" +
-                    "4) Cadastrar Aluno Concluinte\n" +
-                    "5) Cadastrar Resposta de Questionário\n" +
-                    "6) Cadastrar Resultado de Prova\n" +
-                    "0) Voltar\n" +
-                    "*********************\n\n";
+    public static void menu_cadastro(Sistema s, SistemaDAO dao, Scanner input) {
+        String msg = "*********************\n" +
+                "1) Cadastrar Área\n" +
+                "2) Cadastrar Curso\n" +
+                "3) Cadastrar Aluno Ingressante\n" +
+                "4) Cadastrar Aluno Concluinte\n" +
+                "5) Cadastrar Resposta de Questionário\n" +
+                "6) Cadastrar Resultado de Prova\n" +
+                "0) Voltar\n" +
+                "*********************\n\n";
 
-            while (true) {
+        while (true) {
+            try {
                 int op = Entrada.lerInteiro(msg, input);
                 if (op == 0) {
                     return;
                 }
-
-                try {
-                    switch (op) {
-                        case 1:
-                            Entrada.cadArea(s, input);
-                            break;
-                        case 2:
-                            Entrada.cadCurso(s, input);
-                            break;
-                        case 3:
-                            Entrada.cadIngressante(s, input);
-                            break;
-                        case 4:
-                            Entrada.cadConcluinte(s, input);
-                            break;
-                        case 5:
-                            Entrada.cadResposta(s, input);
-                            break;
-                        case 6:
-                            Entrada.cadProva(s, input);
-                            break;
-                        default:
-                            System.out.println("Opção inválida. Tente novamente.\n");
-                            continue;
-                    }
-                    break;
-                } catch (IllegalArgumentException e) {
-                    System.out.println("Erro: " + e.getMessage() + "\n");
+                switch (op) {
+                    case 1:
+                        Entrada.cadArea(s, dao, input);
+                        break;
+                    case 2:
+                        Entrada.cadCurso(s, dao, input);
+                        break;
+                    case 3:
+                        Entrada.cadIngressante(s, dao, input);
+                        break;
+                    case 4:
+                        Entrada.cadConcluinte(s, dao, input);
+                        break;
+                    case 5:
+                        Entrada.cadResposta(s, dao, input);
+                        break;
+                    case 6:
+                        Entrada.cadProva(s, dao, input);
+                        break;
+                    default:
+                        System.out.println("Opção inválida. Tente novamente.\n");
+                        continue;
                 }
+                break;
+            } catch (SistemaException e) {
+                System.out.println("Erro: " + e.getMessage() + "\n");
             }
-        }   
+        }
+    }
 
-    public static void cadArea(Sistema s, Scanner input) {
+    public static void cadArea(Sistema s, SistemaDAO dao, Scanner input) {
         String nome = Entrada.lerLinha("Digite o nome da área: \n", input);
         String codigo = Entrada.lerLinha("Digite o código da área: \n", input);
 
         s.cadastrarArea(new Area(nome, codigo));
-        SistemaDAO.salvar(s);
+        Entrada.persistir(s, dao);
         System.out.println("Área cadastrada com sucesso!\n ");
     }
 
-    public static void cadCurso(Sistema s, Scanner input) {
+    public static void cadCurso(Sistema s, SistemaDAO dao, Scanner input) {
         String nome = Entrada.lerLinha("Digite o nome do curso: \n", input);
         String codigo = Entrada.lerLinha("Digite o código do curso: \n\n", input);
 
         Entrada.exibirAreas(s);
         String codArea = Entrada.lerLinha("Digite o código da área do curso: \n\n", input);
 
-        Area area = s.buscarAreaCodigo(codArea);
-        if (area == null) {
-            throw new IllegalArgumentException("Área não encontrada.");
-        }
+        Area area = s.obterArea(codArea);
 
         s.cadastrarCurso(new Curso(codigo, nome), area);
-        SistemaDAO.salvar(s);
+        Entrada.persistir(s, dao);
         System.out.println("Curso cadastrado com sucesso!\n");
     }
 
-    public static void cadIngressante(Sistema s, Scanner input) {
+    public static void cadIngressante(Sistema s, SistemaDAO dao, Scanner input) {
         String nome = Entrada.lerLinha("Digite o nome do ingressante: \n", input);
         String matricula = Entrada.lerLinha("Digite a matrícula do ingressante: \n", input);
         int semestre = Entrada.lerInteiro("Digite o semestre de ingresso: \n", input);
 
         Curso curso = Entrada.lerCurso(s, input);
-        if (curso == null) {
-            throw new IllegalArgumentException("Curso não encontrado.");
-        }
 
         s.cadastrarAluno(new Ingressante(nome, matricula, semestre), curso);
-        SistemaDAO.salvar(s);
+        Entrada.persistir(s, dao);
         System.out.println("Aluno ingressante cadastrado com sucesso!\n");
     }
 
-    public static void cadConcluinte(Sistema s, Scanner input) {
+    public static void cadConcluinte(Sistema s, SistemaDAO dao, Scanner input) {
         String nome = Entrada.lerLinha("Digite o nome do concluinte: \n", input);
         String matricula = Entrada.lerLinha("Digite a matrícula do concluinte: \n", input);
 
         Curso curso = Entrada.lerCurso(s, input);
-        if (curso == null) {
-            throw new IllegalArgumentException("Curso não encontrado.");
-        }
 
         s.cadastrarAluno(new Concluinte(nome, matricula), curso);
-        SistemaDAO.salvar(s);
+        Entrada.persistir(s, dao);
         System.out.println("Aluno concluinte cadastrado com sucesso!\n");
     }
 
-    public static void cadResposta(Sistema s, Scanner input) {
+    public static void cadResposta(Sistema s, SistemaDAO dao, Scanner input) {
         System.out.println("Alunos cadastrados: ");
         for (Aluno a : s.getAlunos()) {
             if (!a.isQuestionarioRespondido()) {
@@ -191,17 +199,14 @@ public class Entrada {
         }
 
         String matricula = Entrada.lerLinha("Digite a matrícula do aluno que respondeu ao questionário: \n\n", input);
-        Aluno aluno = s.buscarAluno(matricula);
-        if (aluno == null) {
-            throw new IllegalArgumentException("Aluno não encontrado.");
-        }
+        Aluno aluno = s.obterAluno(matricula);
 
         aluno.cadastrarResposta();
-        SistemaDAO.salvar(s);
+        Entrada.persistir(s, dao);
         System.out.println("Resposta cadastrada com sucesso!\n");
     }
 
-    public static void cadProva(Sistema s, Scanner input) {
+    public static void cadProva(Sistema s, SistemaDAO dao, Scanner input) {
         System.out.println("Concluintes cadastrados:\n");
         for (Aluno a : s.getAlunos()) {
             if (a instanceof Concluinte) {
@@ -216,53 +221,49 @@ public class Entrada {
         double n1 = Entrada.lerDouble("Digite o valor da nota de formação geral: \n", input);
         double n2 = Entrada.lerDouble("Digite o valor da nota de conhecimentos específicos: \n\n", input);
 
-        Aluno aluno = s.buscarAluno(matricula);
-        if (aluno == null) {
-            throw new IllegalArgumentException("Aluno não encontrado.");
-        }
+        Aluno aluno = s.obterAluno(matricula);
         if (!(aluno instanceof Concluinte)) {
-            throw new IllegalArgumentException("O aluno informado não é concluinte.");
+            throw new DadoInvalidoException("O aluno informado não é concluinte.");
         }
 
         ((Concluinte) aluno).cadastrarProva(n1, n2);
-        SistemaDAO.salvar(s);
+        Entrada.persistir(s, dao);
         System.out.println("Prova cadastrada com sucesso!\n");
     }
 
     public static void menu_relatorio(Sistema s, Scanner input) {
-            String msg = "*********************\n" +
-                    "1) Listar Resultados por Conceito\n" +
-                    "2) Listar Resultados por Área\n" +
-                    "3) Listar Alunos Irregulares\n" +
-                    "0) Voltar\n" +
-                    "*********************\n\n";
+        String msg = "*********************\n" +
+                "1) Listar Resultados por Conceito\n" +
+                "2) Listar Resultados por Área\n" +
+                "3) Listar Alunos Irregulares\n" +
+                "0) Voltar\n" +
+                "*********************\n\n";
 
-            while (true) {
+        while (true) {
+            try {
                 int op = Entrada.lerInteiro(msg, input);
                 if (op == 0) {
                     return;
                 }
-
-                try {
-                    switch (op) {
-                        case 1:
-                            Entrada.relConceito(s, input);
-                            break;
-                        case 2:
-                            Entrada.relArea(s, input);
-                            break;
-                        case 3:
-                            Entrada.relIrregulares(s);
-                            break;
-                        default:
-                            System.out.println("Opção inválida. Tente novamente.\n");
-                            continue;
-                    }
-                    break;
-                } catch (IllegalArgumentException e) {
-                    System.out.println("Erro: " + e.getMessage() + "\n");
+                switch (op) {
+                    case 1:
+                        Entrada.relConceito(s, input);
+                        break;
+                    case 2:
+                        Entrada.relArea(s, input);
+                        break;
+                    case 3:
+                        Entrada.relIrregulares(s);
+                        break;
+                    default:
+                        System.out.println("Opção inválida. Tente novamente.\n");
+                        continue;
                 }
+                break;
+            } catch (SistemaException e) {
+                System.out.println("Erro: " + e.getMessage() + "\n");
             }
+        }
     }
 
     public static void relConceito(Sistema s, Scanner input) {
@@ -285,12 +286,11 @@ public class Entrada {
     }
 
     public static void imprimirResultadosConceito(Sistema s, int conceito, List<Curso> cursos) {
-        System.out.println("Cursos com conceito " + conceito + ": ");
-
         if (cursos.isEmpty()) {
-            System.out.println("Nenhum curso com conceito " + conceito + " encontrado. \n");
+            System.out.println("Nenhum curso com conceito " + conceito + " foi encontrado.\n");
             return;
         }
+        System.out.println("Cursos com conceito " + conceito + ":");
 
         for (Curso c : cursos) {
             Area area = s.areaDoCurso(c);
@@ -303,9 +303,9 @@ public class Entrada {
             System.out.println("Nenhum curso na área " + nomeArea + " foi encontrado.");
             return;
         }
-        System.out.println("Conceitos dos cursos da área " + Entrada.descreverArea(area) + ": \n");
+        System.out.println("Conceitos dos cursos da área " + Entrada.descreverArea(area) + ":");
         for (Curso c : cursos) {
-            System.out.printf(Locale.US, "%s - Média: %.2f - Conceito: %d%n%n",
+            System.out.printf(Locale.US, "%s - Média: %.2f - Conceito: %d%n",
                     Entrada.descreverCurso(c), c.calcularMedia(), c.calcularConceito());
         }
     }
@@ -314,7 +314,8 @@ public class Entrada {
         System.out.println("Alunos irregulares com o ENADE: \n");
         for (Aluno a : alunos) {
             Curso curso = s.cursoAluno(a);
-            System.out.println(a + " - CURSO: " + Entrada.descreverCurso(curso));
+            // formato da Atividade 2 mantido (sem espaço antes do parêntese)
+            System.out.println(a + " - CURSO: " + curso.getNome() + "(" + curso.getCodigo() + ")");
         }
     }
 
@@ -323,7 +324,7 @@ public class Entrada {
     }
 
     private static String descreverCurso(Curso c) {
-        return c.getNome() + "(" + c.getCodigo() + ")";
+        return c.getNome() + " (" + c.getCodigo() + ")";
     }
 
     private static void exibirAreas(Sistema s) {
@@ -339,6 +340,6 @@ public class Entrada {
             System.out.println(Entrada.descreverCurso(c));
         }
         String codigo = Entrada.lerLinha("Digite o código do curso do aluno: \n", input);
-        return s.buscarCurso(codigo);
+        return s.obterCurso(codigo);
     }
 }

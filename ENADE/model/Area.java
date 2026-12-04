@@ -1,6 +1,7 @@
 package model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Area {
@@ -19,7 +20,7 @@ public class Area {
     }
 
     public List<Curso> getCursos() {
-        return cursos;
+        return Collections.unmodifiableList(cursos);
     }
 
     public String getCodigo() {
@@ -32,5 +33,6 @@ public class Area {
 
     public void adicionarCurso(Curso c) {
         this.cursos.add(c);
+        c.setArea(this);
     }
 }

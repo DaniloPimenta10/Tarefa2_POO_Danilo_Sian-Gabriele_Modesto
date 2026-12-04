@@ -1,12 +1,14 @@
 package model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Curso implements Comparable<Curso> {
     private String codigo;
     private String nome;
     private List<Aluno> alunos;
+    private Area area;
 
     public Curso(String c, String n) {
         this.codigo = c;
@@ -20,6 +22,15 @@ public class Curso implements Comparable<Curso> {
 
     public void adicionarAluno(Aluno a) {
         this.alunos.add(a);
+        a.setCurso(this);
+    }
+
+    public Area getArea() {
+        return area;
+    }
+
+    void setArea(Area area) {
+        this.area = area;
     }
 
     public String getCodigo() {
@@ -31,7 +42,7 @@ public class Curso implements Comparable<Curso> {
     }
 
     public List<Aluno> getAlunos() {
-        return alunos;
+        return Collections.unmodifiableList(alunos);
     }
 
     public double calcularMedia() {

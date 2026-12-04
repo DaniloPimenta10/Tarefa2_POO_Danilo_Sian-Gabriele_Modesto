@@ -1,5 +1,7 @@
 package model;
 
+import excecao.DadoInvalidoException;
+
 public class Concluinte extends Aluno {
     private double notaFormacaoGeral;
     private double notaComponenteEspecifico;
@@ -13,11 +15,12 @@ public class Concluinte extends Aluno {
     }
 
     public Concluinte(String n, String m, boolean questionarioRespondido, boolean presente, double n1, double n2) {
-            super(n, m);
-            this.questionarioRespondido = questionarioRespondido;
-            this.presente = presente;
-            this.notaFormacaoGeral = n1;
-            this.notaComponenteEspecifico = n2;
+        super(n, m);
+        validarNotas(n1, n2);
+        this.questionarioRespondido = questionarioRespondido;
+        this.presente = presente;
+        this.notaFormacaoGeral = n1;
+        this.notaComponenteEspecifico = n2;
     }
 
     public double getNotaFormacaoGeral() {
@@ -33,12 +36,16 @@ public class Concluinte extends Aluno {
     }
 
     public void cadastrarProva(double n1, double n2) {
-        if (n1 < 0.0 || n1 > 10.0 || n2 < 0.0 || n2 > 10.0) {
-            throw new IllegalArgumentException("As notas devem estar no intervalo de 0 a 10.");
-        }
+        validarNotas(n1, n2);
         this.notaFormacaoGeral = n1;
         this.notaComponenteEspecifico = n2;
         this.presente = true;
+    }
+
+    private static void validarNotas(double n1, double n2) {
+        if (Double.isNaN(n1) || Double.isNaN(n2) || n1 < 0.0 || n1 > 10.0 || n2 < 0.0 || n2 > 10.0) {
+            throw new DadoInvalidoException("As notas devem estar no intervalo de 0 a 10.");
+        }
     }
 
     public double notaFinal() {
