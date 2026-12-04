@@ -4,12 +4,10 @@ import excecao.PersistenciaException;
 import excecao.SistemaException;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.FileNotFoundException;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import model.Aluno;
@@ -25,145 +23,151 @@ import model.Sistema;
  *   CURSO;codigo;nome;codigoArea
  *   INGRESSANTE;matricula;nome;questionario;semestre;codigoCurso
  *   CONCLUINTE;matricula;nome;questionario;presente;notaFG;notaCE;codigoCurso
+ * As linhas são gravadas na ordem áreas, cursos, alunos, para que cada uma
+ * encontre o que precisa já carregado.
  */
-
 public class SistemaDAOArquivoTexto implements SistemaDAO {
-    private static final String SEP = ";";
-    private final Path arquivo;
+    private String arquivo;
 
-    public SistemaDAOArquivoTexto(String caminho) {
-        this.arquivo = Paths.get(caminho);
+    public SistemaDAOArquivoTexto(String arquivo) {
+        this.arquivo = arquivo;
     }
 
-    @Override
     public void salvar(Sistema s) throws PersistenciaException {
-        Path temp = Paths.get(arquivo.toString() + ".tmp");
-        // Grava num arquivo temporário e só então substitui o original: uma falha no meio não corrompe os dados.
-        try (BufferedWriter w = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
+        BufferedWriter buff = null;
+        try {
+            buff = new BufferedWriter(new FileWriter(arquivo));
             for (Area a : s.getAreas()) {
-                linha(w, "AREA", a.getCodigo(), a.getNome());
+                escrever(buff, "AREA;" + a.getCodigo() + ";" + a.getNome());
             }
             for (Curso c : s.getCursos()) {
-                linha(w, "CURSO", c.getCodigo(), c.getNome(), c.getArea().getCodigo());
+                escrever(buff, "CURSO;" + c.getCodigo() + ";" + c.getNome() + ";" + c.getArea().getCodigo());
             }
             for (Aluno a : s.getAlunos()) {
                 String codCurso = a.getCurso().getCodigo();
                 if (a instanceof Ingressante) {
                     Ingressante i = (Ingressante) a;
-                    linha(w, i.getTipo(), i.getMatricula(), i.getNome(),
-                            String.valueOf(i.isQuestionarioRespondido()),
-                            String.valueOf(i.getSemInicio()), codCurso);
+                    escrever(buff, i.getTipo() + ";" + i.getMatricula() + ";" + i.getNome() + ";"
+                            + i.isQuestionarioRespondido() + ";" + i.getSemInicio() + ";" + codCurso);
                 } else if (a instanceof Concluinte) {
                     Concluinte c = (Concluinte) a;
-                    linha(w, c.getTipo(), c.getMatricula(), c.getNome(),
-                            String.valueOf(c.isQuestionarioRespondido()),
-                            String.valueOf(c.isPresente()),
-                            Double.toString(c.getNotaFormacaoGeral()),   // sem arredondar
-                            Double.toString(c.getNotaComponenteEspecifico()), codCurso);
+                    escrever(buff, c.getTipo() + ";" + c.getMatricula() + ";" + c.getNome() + ";"
+                            + c.isQuestionarioRespondido() + ";" + c.isPresente() + ";"
+                            + c.getNotaFormacaoGeral() + ";" + c.getNotaComponenteEspecifico() + ";" + codCurso);
                 }
             }
         } catch (IOException e) {
-            throw new PersistenciaException("Não foi possível gravar o arquivo de dados (" + arquivo + ").", e);
-        }
-        try {
-            Files.move(temp, arquivo, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new PersistenciaException("Não foi possível atualizar o arquivo de dados (" + arquivo + ").", e);
+            throw new PersistenciaException("Não foi possível gravar o arquivo de dados (" + arquivo + ").");
+        } finally {
+            fechar(buff);
         }
     }
 
-    private static void linha(BufferedWriter w, String... campos) throws IOException {
-        w.write(String.join(SEP, campos));
-        w.newLine();
-    }
-
-    @Override
     public List<String> carregar(Sistema s) throws PersistenciaException {
         List<String> problemas = new ArrayList<>();
-        if (!Files.exists(arquivo)) {
-            return problemas; // primeira execução: começa sem dados
-        }
-
-        List<String[]> areas = new ArrayList<>();
-        List<String[]> cursos = new ArrayList<>();
-        List<String[]> alunos = new ArrayList<>();
-        try (BufferedReader r = Files.newBufferedReader(arquivo, StandardCharsets.UTF_8)) {
-            String linha;
-            int n = 0;
-            while ((linha = r.readLine()) != null) {
-                n++;
-                if (linha.trim().isEmpty()) {
-                    continue;
-                }
-                String[] p = linha.split(SEP, -1);
-                // guarda o número da linha no fim para poder reportar erros
-                String[] comNumero = new String[p.length + 1];
-                System.arraycopy(p, 0, comNumero, 0, p.length);
-                comNumero[p.length] = String.valueOf(n);
-                switch (p[0]) {
-                    case "AREA": areas.add(comNumero); break;
-                    case "CURSO": cursos.add(comNumero); break;
-                    case "INGRESSANTE":
-                    case "CONCLUINTE": alunos.add(comNumero); break;
-                    default: problemas.add("Linha " + n + ": tipo desconhecido '" + p[0] + "'.");
-                }
-            }
-        } catch (IOException e) {
-            throw new PersistenciaException("Não foi possível ler o arquivo de dados (" + arquivo + ").", e);
-        }
-
-        // Ordem de reconstrução: áreas -> cursos -> alunos (cada um depende do anterior),
-        // independente da ordem das linhas no arquivo.
-        for (String[] p : areas) {
-            tentar(problemas, p, 3, () -> s.cadastrarArea(new Area(p[2], p[1])));
-        }
-        for (String[] p : cursos) {
-            tentar(problemas, p, 4, () -> s.cadastrarCurso(new Curso(p[1], p[2]), s.obterArea(p[3])));
-        }
-        for (String[] p : alunos) {
-            if (p[0].equals("INGRESSANTE")) {
-                tentar(problemas, p, 6, () -> {
-                    Ingressante i = new Ingressante(p[2], p[1], Integer.parseInt(p[4]));
-                    if (Boolean.parseBoolean(p[3])) {
-                        i.cadastrarResposta();
+        List<String> linhas = new ArrayList<>();
+        BufferedReader buff = null;
+        try {
+            buff = new BufferedReader(new FileReader(arquivo));
+            String linha = buff.readLine();
+            int numero = 1;
+            while (linha != null) {
+                linhas.add(linha);
+                if (!linha.trim().isEmpty()) {
+                    try {
+                        carregarLinha(s, linha);
+                    } catch (NumberFormatException e) {
+                        problemas.add("Linha " + numero + ": valor numérico inválido.");
+                    } catch (ArrayIndexOutOfBoundsException e) {
+                        problemas.add("Linha " + numero + ": número de campos incorreto.");
+                    } catch (SistemaException e) {
+                        problemas.add("Linha " + numero + ": " + e.getMessage());
                     }
-                    s.cadastrarAluno(i, s.obterCurso(p[5]));
-                });
-            } else {
-                tentar(problemas, p, 8, () -> {
-                    Concluinte c = new Concluinte(p[2], p[1], Boolean.parseBoolean(p[3]),
-                            Boolean.parseBoolean(p[4]), Double.parseDouble(p[5]), Double.parseDouble(p[6]));
-                    s.cadastrarAluno(c, s.obterCurso(p[7]));
-                });
+                }
+                linha = buff.readLine();
+                numero++;
             }
+        } catch (FileNotFoundException e) {
+            return problemas; // primeira execução: começa sem dados
+        } catch (IOException e) {
+            throw new PersistenciaException("Não foi possível ler o arquivo de dados (" + arquivo + ").");
+        } finally {
+            fechar(buff);
         }
 
         if (!problemas.isEmpty()) {
-            guardarCopia(); // o próximo salvar() reescreve o arquivo; mantém o original por segurança
+            guardarCopia(linhas); // o próximo salvar() reescreve o arquivo; mantém o original por segurança
         }
         return problemas;
     }
 
-    private void tentar(List<String> problemas, String[] p, int camposEsperados, Runnable acao) {
-        String numLinha = p[p.length - 1];
-        if (p.length - 1 != camposEsperados) {
-            problemas.add("Linha " + numLinha + ": número de campos incorreto.");
-            return;
-        }
-        try {
-            acao.run();
-        } catch (NumberFormatException e) {
-            problemas.add("Linha " + numLinha + ": valor numérico inválido.");
-        } catch (SistemaException e) {
-            problemas.add("Linha " + numLinha + ": " + e.getMessage());
+    private void carregarLinha(Sistema s, String linha) throws SistemaException {
+        String[] p = linha.split(";", -1);
+        if (p[0].equals("AREA")) {
+            exigirCampos(p, 3);
+            s.cadastrarArea(new Area(p[2], p[1]));
+        } else if (p[0].equals("CURSO")) {
+            exigirCampos(p, 4);
+            s.cadastrarCurso(new Curso(p[1], p[2]), s.obterArea(p[3]));
+        } else if (p[0].equals("INGRESSANTE")) {
+            exigirCampos(p, 6);
+            Ingressante i = new Ingressante(p[2], p[1], Integer.parseInt(p[4]));
+            if (Boolean.parseBoolean(p[3])) {
+                i.cadastrarResposta();
+            }
+            s.cadastrarAluno(i, s.obterCurso(p[5]));
+        } else if (p[0].equals("CONCLUINTE")) {
+            exigirCampos(p, 8);
+            Concluinte c = new Concluinte(p[2], p[1], Boolean.parseBoolean(p[3]),
+                    Boolean.parseBoolean(p[4]), Double.parseDouble(p[5]), Double.parseDouble(p[6]));
+            s.cadastrarAluno(c, s.obterCurso(p[7]));
+        } else {
+            throw new PersistenciaException("tipo desconhecido '" + p[0] + "'.");
         }
     }
 
-    private void guardarCopia() {
+    private void exigirCampos(String[] campos, int esperado) throws PersistenciaException {
+        if (campos.length != esperado) {
+            throw new PersistenciaException("número de campos incorreto.");
+        }
+    }
+
+    private void escrever(BufferedWriter buff, String linha) throws IOException {
+        buff.write(linha);
+        buff.write("\n");
+    }
+
+    private void fechar(BufferedWriter buff) {
+        if (buff != null) {
+            try {
+                buff.close();
+            } catch (IOException e) {
+                // nada a fazer
+            }
+        }
+    }
+
+    private void fechar(BufferedReader buff) {
+        if (buff != null) {
+            try {
+                buff.close();
+            } catch (IOException e) {
+                // nada a fazer
+            }
+        }
+    }
+
+    private void guardarCopia(List<String> linhas) {
+        BufferedWriter buff = null;
         try {
-            Files.copy(arquivo, Paths.get(arquivo.toString() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+            buff = new BufferedWriter(new FileWriter(arquivo + ".bak"));
+            for (String l : linhas) {
+                escrever(buff, l);
+            }
         } catch (IOException e) {
-            // cópia é só um extra; se falhar, segue sem ela
+            // a cópia é só um extra; se falhar, segue sem ela
+        } finally {
+            fechar(buff);
         }
     }
 }

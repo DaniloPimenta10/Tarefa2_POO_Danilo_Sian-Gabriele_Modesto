@@ -1,7 +1,0 @@
-AREA;CMP;Computacao
-CURSO;INF002;Ciencia da Computacao;CMP
-CURSO;INF001;Sistemas de Informacao;CMP
-INGRESSANTE;2026002;Bruno Costa;false;1;INF002
-INGRESSANTE;2026001;Ana Silva;true;2;INF002
-CONCLUINTE;2026003;Carlos Lima;true;true;8.00;9.00;INF002
-CONCLUINTE;2026004;Daniela Souza;false;true;9.00;9.50;INF001

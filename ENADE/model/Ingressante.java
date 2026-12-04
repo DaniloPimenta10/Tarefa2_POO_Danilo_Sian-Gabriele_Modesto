@@ -19,4 +19,4 @@ public class Ingressante extends Aluno {
     public String getTipo() {
         return "INGRESSANTE";
     }
-}
+}

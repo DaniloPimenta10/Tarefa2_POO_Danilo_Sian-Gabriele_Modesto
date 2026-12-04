@@ -11,4 +11,4 @@ public class ComparadorCursoDesempenho implements Comparator<Curso> {
         }
         return c1.compareTo(c2);
     }
-}
+}

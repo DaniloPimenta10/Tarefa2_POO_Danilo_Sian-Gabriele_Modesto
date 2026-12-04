@@ -1,7 +1,6 @@
 package model;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class Curso implements Comparable<Curso> {
@@ -42,7 +41,7 @@ public class Curso implements Comparable<Curso> {
     }
 
     public List<Aluno> getAlunos() {
-        return Collections.unmodifiableList(alunos);
+        return alunos;
     }
 
     public double calcularMedia() {
@@ -102,4 +101,4 @@ public class Curso implements Comparable<Curso> {
         }
         return this.codigo.compareToIgnoreCase(outro.codigo);
     }
-}
+}

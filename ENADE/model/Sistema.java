@@ -3,34 +3,30 @@ package model;
 import excecao.DadoInvalidoException;
 import excecao.IdentificadorDuplicadoException;
 import excecao.ItemNaoEncontradoException;
+import excecao.SistemaException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 public class Sistema {
-    // Buscas por código/matrícula são o caso mais frequente -> Map (busca direta, sem percorrer tudo).
-    // LinkedHashMap mantém a ordem de cadastro (percurso e arquivo de persistência previsíveis).
-    private final Map<String, Area> areas = new LinkedHashMap<>();
-    private final Map<String, Curso> cursos = new LinkedHashMap<>();
-    private final Map<String, Aluno> alunos = new LinkedHashMap<>();
+    private List<Area> areas = new ArrayList<>();
+    private List<Curso> cursos = new ArrayList<>();
+    private List<Aluno> alunos = new ArrayList<>();
 
-    public Collection<Area> getAreas() {
-        return Collections.unmodifiableCollection(areas.values());
+    public List<Area> getAreas() {
+        return areas;
     }
 
-    public Collection<Curso> getCursos() {
-        return Collections.unmodifiableCollection(cursos.values());
+    public List<Curso> getCursos() {
+        return cursos;
     }
 
-    public Collection<Aluno> getAlunos() {
-        return Collections.unmodifiableCollection(alunos.values());
+    public List<Aluno> getAlunos() {
+        return alunos;
     }
 
     /** O ';' é o separador do arquivo de persistência, então não pode aparecer nos textos. */
-    private static void validarTexto(String campo, String valor) {
+    private static void validarTexto(String campo, String valor) throws DadoInvalidoException {
         if (valor == null || valor.trim().isEmpty()) {
             throw new DadoInvalidoException(campo + " não pode ser vazio.");
         }
@@ -39,7 +35,7 @@ public class Sistema {
         }
     }
 
-    public void cadastrarArea(Area area) {
+    public void cadastrarArea(Area area) throws SistemaException {
         validarTexto("O nome da área", area.getNome());
         validarTexto("O código da área", area.getCodigo());
         if (buscarAreaCodigo(area.getCodigo()) != null) {
@@ -48,10 +44,10 @@ public class Sistema {
         if (buscarAreaNome(area.getNome()) != null) {
             throw new IdentificadorDuplicadoException("Já existe uma área cadastrada com o nome " + area.getNome() + ".");
         }
-        this.areas.put(area.getCodigo(), area);
+        this.areas.add(area);
     }
 
-    public void cadastrarCurso(Curso curso, Area area) {
+    public void cadastrarCurso(Curso curso, Area area) throws SistemaException {
         if (area == null) {
             throw new ItemNaoEncontradoException("Área não encontrada.");
         }
@@ -60,11 +56,11 @@ public class Sistema {
         if (buscarCurso(curso.getCodigo()) != null) {
             throw new IdentificadorDuplicadoException("Já existe um curso cadastrado com o código " + curso.getCodigo() + ".");
         }
-        this.cursos.put(curso.getCodigo(), curso);
+        this.cursos.add(curso);
         area.adicionarCurso(curso);
     }
 
-    public void cadastrarAluno(Aluno aluno, Curso curso) {
+    public void cadastrarAluno(Aluno aluno, Curso curso) throws SistemaException {
         if (curso == null) {
             throw new ItemNaoEncontradoException("Curso não encontrado.");
         }
@@ -76,16 +72,16 @@ public class Sistema {
         if (aluno instanceof Ingressante && ((Ingressante) aluno).getSemInicio() <= 0) {
             throw new DadoInvalidoException("O semestre de ingresso deve ser maior que zero.");
         }
-        this.alunos.put(aluno.getMatricula(), aluno);
+        this.alunos.add(aluno);
         curso.adicionarAluno(aluno);
     }
 
-    public List<Curso> cursosPorConceito(int conceito) {
+    public List<Curso> cursosPorConceito(int conceito) throws DadoInvalidoException {
         if (conceito < 1 || conceito > 5) {
             throw new DadoInvalidoException("Conceito inválido! Digite um valor entre 1 e 5.");
         }
         List<Curso> resultado = new ArrayList<>();
-        for (Curso c : cursos.values()) {
+        for (Curso c : cursos) {
             if (c.calcularConceito() == conceito) {
                 resultado.add(c);
             }
@@ -106,7 +102,7 @@ public class Sistema {
 
     public List<Aluno> alunosIrregulares() {
         List<Aluno> resultado = new ArrayList<>();
-        for (Aluno a : alunos.values()) {
+        for (Aluno a : alunos) {
             if (!a.regular()) {
                 resultado.add(a);
             }
@@ -127,7 +123,7 @@ public class Sistema {
         if (nome == null) {
             return null;
         }
-        for (Area a : areas.values()) {
+        for (Area a : areas) {
             if (a.getNome().equalsIgnoreCase(nome.trim())) {
                 return a;
             }
@@ -136,19 +132,34 @@ public class Sistema {
     }
 
     public Area buscarAreaCodigo(String codigo) {
-        return areas.get(codigo);
+        for (Area a : areas) {
+            if (a.getCodigo().equals(codigo)) {
+                return a;
+            }
+        }
+        return null;
     }
 
     public Curso buscarCurso(String codigo) {
-        return cursos.get(codigo);
+        for (Curso c : cursos) {
+            if (c.getCodigo().equals(codigo)) {
+                return c;
+            }
+        }
+        return null;
     }
 
     public Aluno buscarAluno(String matricula) {
-        return alunos.get(matricula);
+        for (Aluno a : alunos) {
+            if (a.getMatricula().equals(matricula)) {
+                return a;
+            }
+        }
+        return null;
     }
 
     // Versões que lançam exceção quando o item não existe (usadas pela interação com o usuário)
-    public Area obterArea(String codigo) {
+    public Area obterArea(String codigo) throws ItemNaoEncontradoException {
         Area a = buscarAreaCodigo(codigo);
         if (a == null) {
             throw new ItemNaoEncontradoException("Área não encontrada.");
@@ -156,7 +167,7 @@ public class Sistema {
         return a;
     }
 
-    public Curso obterCurso(String codigo) {
+    public Curso obterCurso(String codigo) throws ItemNaoEncontradoException {
         Curso c = buscarCurso(codigo);
         if (c == null) {
             throw new ItemNaoEncontradoException("Curso não encontrado.");
@@ -164,7 +175,7 @@ public class Sistema {
         return c;
     }
 
-    public Aluno obterAluno(String matricula) {
+    public Aluno obterAluno(String matricula) throws ItemNaoEncontradoException {
         Aluno a = buscarAluno(matricula);
         if (a == null) {
             throw new ItemNaoEncontradoException("Aluno não encontrado.");
